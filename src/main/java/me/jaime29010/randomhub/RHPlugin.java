@@ -88,12 +88,14 @@ public class RHPlugin extends Plugin
 
     public void reloadPlugin()
     {
-        if (getConfigGetter().isCommandEnabled())
+        if (getConfigGetter().isCommandEnabled() && connectCommand != null)
         {
             getProxy().getPluginManager().unregisterCommand(connectCommand);
         }
 
         loadConfig("config.yml");
+        configGetter = new RHConfig(this);
+        connectCommand = new RHConnectCommand(this);
 
         if (getConfigGetter().isCommandEnabled())
         {
@@ -129,7 +131,12 @@ public class RHPlugin extends Plugin
 
     public ServerInfo getRandomServer()
     {
-        return getProxy().getServerInfo(getServersList().get(new SecureRandom().nextInt(getServersList().size())));
+        List<String> list = getServersList();
+        if (list == null || list.isEmpty()) {
+            return null;
+        }
+        String name = list.get(new SecureRandom().nextInt(list.size()));
+        return getProxy().getServerInfo(name);
     }
 
     public List<String> getServersList()

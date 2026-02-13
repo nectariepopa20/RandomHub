@@ -3,6 +3,7 @@ package me.jaime29010.randomhub;
 import java.io.IOException;
 import java.net.Socket;
 import java.net.SocketAddress;
+import java.util.concurrent.TimeUnit;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.ComponentBuilder;
 import net.md_5.bungee.api.config.ServerInfo;
@@ -93,6 +94,9 @@ public class RHListener implements Listener
     public void sendPlayerToRandomServer(ServerConnectEvent p_Event)
     {
         ServerInfo l_Target = m_Instance.getRandomServer();
+        if (l_Target == null) {
+            return;
+        }
         if (isAccessible(l_Target, p_Event.getPlayer()))
         {
             p_Event.setCancelled(true);
@@ -110,12 +114,15 @@ public class RHListener implements Listener
                 m_Instance.printInfo(Level.SEVERE, "The plugin failed, that is because you have put servers that are offline on the config.");
             }
         }
-        sendPlayerToRandomServer(p_Event);
+        // No accessible server found, do not recurse infinitely
     }
 
     public void sendPlayerToRandomServer(ServerKickEvent p_Event)
     {
         ServerInfo l_Target = m_Instance.getRandomServer();
+        if (l_Target == null) {
+            return;
+        }
         if (isAccessible(l_Target, p_Event.getPlayer()))
         {
             p_Event.setCancelled(true);
@@ -132,15 +139,33 @@ public class RHListener implements Listener
                 m_Instance.printInfo(Level.SEVERE, "The plugin failed, that is because you have put servers that are offline on the config.");
             }
         }
-        sendPlayerToRandomServer(p_Event);
+        // No accessible server found, do not recurse infinitely
     }
 
     @EventHandler
     public void onServerConnected(ServerConnectedEvent event)
     {
-        if (m_Instance.getConfigGetter().isJoinMessageEnabled() && m_Instance.getServersList().contains(event.getServer().getInfo().getName()))
-        {
-            event.getPlayer().sendMessage(new ComponentBuilder(ChatColor.translateAlternateColorCodes('&', m_Instance.getConfigGetter().getJoinMessage().replaceAll("%servername%", event.getServer().getInfo().getName()))).create());
+        if (event.getServer() == null || event.getPlayer() == null) {
+            return;
         }
+        if (!m_Instance.getConfigGetter().isJoinMessageEnabled()) {
+            return;
+        }
+        String serverName = event.getServer().getInfo().getName();
+        if (serverName == null || !m_Instance.getServersList().contains(serverName)) {
+            return;
+        }
+        String joinMessage = m_Instance.getConfigGetter().getJoinMessage();
+        if (joinMessage == null) {
+            return;
+        }
+        String message = ChatColor.translateAlternateColorCodes('&', joinMessage.replaceAll("%servername%", serverName));
+        ProxiedPlayer player = event.getPlayer();
+        // Delay message so client is ready to display it (1.21 may fire event before game state)
+        m_Instance.getProxy().getScheduler().schedule(m_Instance, () -> {
+            if (player.isConnected()) {
+                player.sendMessage(new ComponentBuilder(message).create());
+            }
+        }, 500, TimeUnit.MILLISECONDS);
     }
 }

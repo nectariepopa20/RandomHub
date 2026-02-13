@@ -26,7 +26,8 @@ public class RHConfig {
     }
 
     public String getCommand() {
-        return plugin.getConfigInstance().getString("command");
+        String cmd = plugin.getConfigInstance().getString("command");
+        return (cmd != null && !cmd.isEmpty()) ? cmd : "hub";
     }
 
     public boolean isCommandPermissionEnabled() {
@@ -34,15 +35,19 @@ public class RHConfig {
     }
 
     public String getPermission() {
-        if(isCommandPermissionEnabled()) {
-            return plugin.getConfigInstance().getString("command_permission");
-        } else {
-            return "";
+        if (isCommandPermissionEnabled()) {
+            String perm = plugin.getConfigInstance().getString("command_permission");
+            return (perm != null && !perm.isEmpty()) ? perm : null;
         }
+        return null;
     }
 
     public String[] getCommandAliases() {
-        return plugin.getConfigInstance().getStringList("command_aliases").toArray(new String[plugin.getConfigInstance().getStringList("command_aliases").size()]);
+        List<String> list = plugin.getConfigInstance().getStringList("command_aliases");
+        if (list == null) {
+            return new String[0];
+        }
+        return list.toArray(new String[0]);
     }
 
     public String getCommandMessage() {

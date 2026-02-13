@@ -18,17 +18,37 @@ public class RHConnectCommand extends Command {
 
     @Override
     public void execute(CommandSender sender, String[] args) {
-        if (sender instanceof ProxiedPlayer) {
-            ProxiedPlayer player = (ProxiedPlayer) sender;
-            if (!plugin.getServersList().contains(player.getServer().getInfo().getName())) {
-                ServerInfo target = plugin.getRandomServer();
-                sender.sendMessage(new ComponentBuilder(ChatColor.translateAlternateColorCodes('&', plugin.getConfigGetter().getCommandMessage().replaceAll("%servername%", target.getName()))).create());
+        if (!(sender instanceof ProxiedPlayer)) {
+            sender.sendMessage(new ComponentBuilder("This command can only be run by a player, you are a console.").color(ChatColor.RED).create());
+            return;
+        }
+        ProxiedPlayer player = (ProxiedPlayer) sender;
+        if (player.getServer() == null) {
+            // Player not yet connected to any server (e.g. still connecting) - send to random hub
+            ServerInfo target = plugin.getRandomServer();
+            if (target != null && plugin.getServersList().contains(target.getName())) {
+                String msg = ChatColor.translateAlternateColorCodes('&',
+                    plugin.getConfigGetter().getCommandMessage().replaceAll("%servername%", target.getName()));
+                sender.sendMessage(new ComponentBuilder(msg).create());
                 player.connect(target);
             } else {
-                sender.sendMessage(new ComponentBuilder(ChatColor.translateAlternateColorCodes('&', plugin.getConfigGetter().getAlreadyConnectedMessage())).create());
+                sender.sendMessage(new ComponentBuilder(ChatColor.translateAlternateColorCodes('&', plugin.getConfigGetter().getCantConnectMessage())).create());
             }
+            return;
+        }
+        String currentServer = player.getServer().getInfo().getName();
+        if (!plugin.getServersList().contains(currentServer)) {
+            ServerInfo target = plugin.getRandomServer();
+            if (target == null) {
+                sender.sendMessage(new ComponentBuilder(ChatColor.translateAlternateColorCodes('&', plugin.getConfigGetter().getCantConnectMessage())).create());
+                return;
+            }
+            String msg = ChatColor.translateAlternateColorCodes('&',
+                plugin.getConfigGetter().getCommandMessage().replaceAll("%servername%", target.getName()));
+            sender.sendMessage(new ComponentBuilder(msg).create());
+            player.connect(target);
         } else {
-            sender.sendMessage(new ComponentBuilder("This command can only be run by a player, you are a console.").color(ChatColor.RED).create());
+            sender.sendMessage(new ComponentBuilder(ChatColor.translateAlternateColorCodes('&', plugin.getConfigGetter().getAlreadyConnectedMessage())).create());
         }
     }
 }
