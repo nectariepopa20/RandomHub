@@ -1,4 +1,5 @@
 name: RandomHub
 main: me.jaime29010.randomhub.RHPlugin
 version: ${project.version}
-author: jaime29010
+author: nectariepopa20
+description: Balance player load between multiple hub servers using random selection. Fork by nectariepopa20.
